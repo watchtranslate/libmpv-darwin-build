@@ -3,14 +3,14 @@
 # libs-arch (rename, @rpath ids/deps) + libs (lipo) + frameworks steps, then swap them into the
 # official v0.6.0 xcframework bundles. Usage: assemble-avformat-wt.sh <version> <official-dl-dir>
 set -euo pipefail
-V="$1"; DL="$2"
+V="$1"; DL="$2"; FLAVOR="${FLAVOR:-default}" # default | full (all decoders/demuxers/parsers)
 SRC="${SRC:-/Volumes/SSD2TB-Samsung/Projects/libmpv-darwin-build}"
 W="$SRC/build/wt-avformat"; rm -rf "$W"; mkdir -p "$W"
 INT="$SRC/build/intermediate"
 arch_dylib() { # <slice>: libs-arch equivalent for libavformat only
   local cm=/System/Library/Frameworks/CoreMedia.framework/CoreMedia; case "$1" in macos-*) cm=/System/Library/Frameworks/CoreMedia.framework/Versions/A/CoreMedia;; esac
   local d="$W/arch-$1"; mkdir -p "$d"
-  cp "$(find "$INT/ffmpeg_$1-video-default/lib" -name 'libavformat.*.*.*.dylib' -type f)" "$d/libavformat.60.dylib"
+  cp "$(find "$INT/ffmpeg_$1-video-${FLAVOR}/lib" -name 'libavformat.*.*.*.dylib' -type f)" "$d/libavformat.60.dylib"
   local f="$d/libavformat.60.dylib"
   install_name_tool -id @rpath/libavformat.60.dylib "$f" 2>/dev/null
   otool -l "$f" | grep " name " | cut -d " " -f11 | tail -n +2 | grep -E "$SRC|^lib" | while read -r dep; do
@@ -32,9 +32,9 @@ mkslice iossimulator ios-arm64_x86_64-simulator iossimulator-arm64 iossimulator-
 mkslice macos macos-arm64_x86_64 macos-arm64 macos-amd64
 mkdir -p "$SRC/build/output"
 for plat in ios macos; do
-  out="libmpv-xcframeworks_${V}_${plat}-universal-video-default"
+  out="libmpv-xcframeworks_${V}_${plat}-universal-video-${FLAVOR}"
   rm -rf "$W/$out"; mkdir -p "$W/$out"
-  tar -xzf "$DL/libmpv-xcframeworks_v0.6.0_${plat}-universal-video-default.tar.gz" --strip-components 1 -C "$W/$out"
+  tar -xzf "$DL/libmpv-xcframeworks_v0.6.0_${plat}-universal-video-${FLAVOR}.tar.gz" --strip-components 1 -C "$W/$out"
   for slice in "$W/$out"/Avformat.xcframework/*/; do
     sn=$(basename "$slice"); fw="$slice/Avformat.framework"
     if [ -d "$fw/Versions/A" ]; then rel=Versions/A/Avformat; else rel=Avformat; fi

@@ -6,13 +6,13 @@ set -euo pipefail
 B=$(cd "$(dirname "$0")" && pwd)
 export PATH="$B/tc/go/bin:$B/tc/venv/bin:$B/tc/nasm/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export GODEBUG=tlsmlkem=0 GOPATH="$B/tc/gopath" GOCACHE="$B/tc/gocache" GOFLAGS=-modcacherw
-V="$1"; DL="$2"
+V="$1"; DL="$2"; FLAVOR="${FLAVOR:-default}" # default | full (all decoders/demuxers/parsers)
 SRC="${SRC:-/Volumes/SSD2TB-Samsung/Projects/libmpv-darwin-build}"
 cd "$SRC"
 SLICES="ios-arm64 iossimulator-arm64 iossimulator-amd64 macos-arm64 macos-amd64"
-for s in $SLICES; do make VERSION="$V" "build/intermediate/ffmpeg_${s}-video-default"; done
+for s in $SLICES; do make VERSION="$V" "build/intermediate/ffmpeg_${s}-video-${FLAVOR}"; done
 W="$SRC/build/wt-avformat"; rm -rf "$W"; mkdir -p "$W"
-dylib() { find "$SRC/build/intermediate/ffmpeg_$1-video-default" -name 'libavformat.*.dylib' -type f | head -1; }
+dylib() { find "$SRC/build/intermediate/ffmpeg_$1-video-${FLAVOR}" -name 'libavformat.*.dylib' -type f | head -1; }
 # one dylib per xcframework slice (universal = lipo of both arches), then the project's own framework step
 mkslice() { # <os> <out-name> <slices...>
   local os="$1" name="$2"; shift 2; local d="$W/in-$name"; mkdir -p "$d" "$W/fw-$name"
@@ -24,8 +24,8 @@ mkslice ios ios-arm64 ios-arm64
 mkslice iossimulator ios-arm64_x86_64-simulator iossimulator-arm64 iossimulator-amd64
 mkslice macos macos-arm64_x86_64 macos-arm64 macos-amd64
 for plat in ios macos; do
-  tgz="$DL/libmpv-xcframeworks_v0.6.0_${plat}-universal-video-default.tar.gz"
-  out="libmpv-xcframeworks_${V}_${plat}-universal-video-default"
+  tgz="$DL/libmpv-xcframeworks_v0.6.0_${plat}-universal-video-${FLAVOR}.tar.gz"
+  out="libmpv-xcframeworks_${V}_${plat}-universal-video-${FLAVOR}"
   rm -rf "$W/$out"; mkdir -p "$W/$out"; tar -xzf "$tgz" --strip-components 1 -C "$W/$out"
   for slice in "$W/$out"/Avformat.xcframework/*/; do
     sn=$(basename "$slice"); fw="$slice/Avformat.framework"
